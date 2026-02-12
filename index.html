@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>単位変換ドリル</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap');
+        
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #ecfeff;
+        }
+
+        /* 入力欄のスタイル */
+        .drill-input {
+            transition: all 0.2s ease;
+            text-align: center;
+            font-weight: 800;
+            color: #334155;
+            /* 数字が隠れないように幅を確保 */
+            min-width: 120px;
+        }
+        .drill-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.2);
+        }
+        
+        /* 正解・不正解の状態 */
+        .status-correct {
+            border-color: #4ade80 !important;
+            background-color: #f0fdf4 !important;
+            color: #15803d !important;
+        }
+        .status-wrong {
+            border-color: #fca5a5 !important;
+            background-color: #fef2f2 !important;
+        }
+        .status-neutral {
+            border-color: #cbd5e1;
+            background-color: #ffffff;
+        }
+
+        /* 成功時のアニメーション */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.3s ease-in-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.4s ease-out forwards;
+        }
+
+        /* 数字入力のスピンボタン（上下矢印）を隠す */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* テーマカラーの定義 */
+        :root {
+            --theme-bg: #ecfeff; /* cyan-50 */
+            --theme-border-light: #cffafe; /* cyan-100 */
+            --theme-border: #a5f3fc; /* cyan-200 */
+            --theme-border-strong: #22d3ee; /* cyan-400 */
+            --theme-text: #0e7490; /* cyan-700 */
+            --theme-label-bg: #a5f3fc; /* cyan-200 */
+            --theme-label-text: #155e75; /* cyan-800 */
+            --theme-btn-bg: #06b6d4; /* cyan-500 */
+        }
+        [data-theme="weight"] {
+            --theme-bg: #f0fdf4; /* green-50 */
+            --theme-border-light: #dcfce7; /* green-100 */
+            --theme-border: #bbf7d0; /* green-200 */
+            --theme-border-strong: #4ade80; /* green-400 */
+            --theme-text: #15803d; /* green-700 */
+            --theme-label-bg: #bbf7d0; /* green-200 */
+            --theme-label-text: #166534; /* green-800 */
+            --theme-btn-bg: #22c55e; /* green-500 */
+        }
+        [data-theme="liquid"] {
+            --theme-bg: #eff6ff; /* blue-50 */
+            --theme-border-light: #dbeafe; /* blue-100 */
+            --theme-border: #bfdbfe; /* blue-200 */
+            --theme-border-strong: #60a5fa; /* blue-400 */
+            --theme-text: #1d4ed8; /* blue-700 */
+            --theme-label-bg: #bfdbfe; /* blue-200 */
+            --theme-label-text: #1e3a8a; /* blue-800 */
+            --theme-btn-bg: #3b82f6; /* blue-500 */
+        }
+        [data-theme="area"] {
+            --theme-bg: #fff7ed; /* orange-50 */
+            --theme-border-light: #ffedd5; /* orange-100 */
+            --theme-border: #fed7aa; /* orange-200 */
+            --theme-border-strong: #fb923c; /* orange-400 */
+            --theme-text: #c2410c; /* orange-700 */
+            --theme-label-bg: #fed7aa; /* orange-200 */
+            --theme-label-text: #9a3412; /* orange-800 */
+            --theme-btn-bg: #f97316; /* orange-500 */
+        }
+        [data-theme="volume"] {
+            --theme-bg: #faf5ff; /* purple-50 */
+            --theme-border-light: #f3e8ff; /* purple-100 */
+            --theme-border: #e9d5ff; /* purple-200 */
+            --theme-border-strong: #c084fc; /* purple-400 */
+            --theme-text: #7e22ce; /* purple-700 */
+            --theme-label-bg: #e9d5ff; /* purple-200 */
+            --theme-label-text: #581c87; /* purple-800 */
+            --theme-btn-bg: #a855f7; /* purple-500 */
+        }
+
+        /* カスタムテーマクラス */
+        .theme-panel { background-color: var(--theme-bg); border-color: var(--theme-border-light); }
+        .theme-label { background-color: var(--theme-label-bg); color: var(--theme-label-text); }
+        .theme-text { color: var(--theme-text); }
+        .theme-border { border-color: var(--theme-border); }
+        .theme-border-strong { border-color: var(--theme-border-strong); }
+        .theme-bg-strong { background-color: var(--theme-border-strong); }
+        .theme-focus:focus { border-color: var(--theme-border-strong); }
+        .theme-icon { color: var(--theme-border-strong); }
+        
+        /* カテゴリボタン用 */
+        .category-btn {
+            background-color: white;
+            color: var(--theme-text);
+            border-color: var(--theme-border);
+        }
+        .category-btn:hover { background-color: var(--theme-bg); }
+        .category-btn.active {
+            background-color: var(--theme-btn-bg);
+            color: white;
+            border-color: var(--theme-btn-bg);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 flex items-center justify-center">
+
+    <!-- メインコンテナ -->
+    <div class="max-w-6xl w-full bg-white rounded-[2rem] shadow-2xl overflow-hidden border-4 border-cyan-100 flex flex-col md:flex-row min-h-[600px]">
+        
+        <!-- 左サイドパネル：設定・問題エリア (50%) -->
+        <div id="left-panel" data-theme="length" class="theme-panel w-full md:w-1/2 p-6 md:p-8 flex flex-col gap-6 border-r-4 relative transition-colors duration-300">
+            <div class="theme-label absolute top-0 left-0 px-4 py-1 rounded-br-xl font-bold text-sm transition-colors duration-300">
+                もんだいをつくる
+            </div>
+            
+            <!-- 1. カテゴリ選択 -->
+            <div class="mt-4">
+                <label class="theme-text block text-sm font-bold mb-2 transition-colors duration-300">① なんの単位？</label>
+                <div class="grid grid-cols-5 gap-2">
+                    <button onclick="setCategory('length')" class="category-btn p-2 rounded-lg border-2 text-xs font-bold transition shadow-sm active" data-cat="length">長さ</button>
+                    <button onclick="setCategory('weight')" class="category-btn p-2 rounded-lg border-2 text-xs font-bold transition shadow-sm" data-cat="weight">重さ</button>
+                    <button onclick="setCategory('liquid')" class="category-btn p-2 rounded-lg border-2 text-xs font-bold transition shadow-sm" data-cat="liquid">かさ</button>
+                    <button onclick="setCategory('area')" class="category-btn p-2 rounded-lg border-2 text-xs font-bold transition shadow-sm" data-cat="area">面積</button>
+                    <button onclick="setCategory('volume')" class="category-btn p-2 rounded-lg border-2 text-xs font-bold transition shadow-sm" data-cat="volume">体積</button>
+                </div>
+            </div>
+
+            <!-- 2. 単位変換設定 -->
+            <div class="theme-border bg-white p-5 rounded-2xl shadow-sm border transition-colors duration-300">
+                <label class="theme-text block text-sm font-bold mb-2 transition-colors duration-300">② どの単位にかえる？</label>
+                <div class="flex items-center gap-3">
+                    <select id="unit-from" onchange="resetAndGenerate()" class="theme-panel theme-border theme-focus flex-1 p-3 rounded-xl border-2 text-xl font-bold text-slate-700 cursor-pointer text-center outline-none transition-colors duration-300">
+                        <!-- JSで生成 -->
+                    </select>
+                    
+                    <i class="theme-icon fas fa-arrow-right text-xl transition-colors duration-300"></i>
+                    
+                    <select id="unit-to" onchange="resetAndGenerate()" class="theme-panel theme-border theme-focus flex-1 p-3 rounded-xl border-2 text-xl font-bold text-slate-700 cursor-pointer text-center outline-none transition-colors duration-300">
+                        <!-- JSで生成 -->
+                    </select>
+                </div>
+            </div>
+
+            <!-- 3. 数値入力 -->
+            <!-- mt-autoを外すことで、上から一定の位置に固定されます -->
+            <div class="mb-4">
+                <div class="theme-border-strong bg-white p-6 rounded-2xl shadow-md border-2 relative overflow-hidden transition-colors duration-300">
+                    <div class="theme-bg-strong absolute top-0 left-0 w-full h-2 transition-colors duration-300"></div>
+                    <label class="theme-text block text-sm font-bold mb-3 transition-colors duration-300">③ この数字を変えるには？</label>
+                    <div class="flex items-end justify-center gap-2">
+                        <!-- text-5xl -> text-4xl に変更して長い数字も見やすく -->
+                        <!-- oninputにtrueを渡して数値更新であることを伝えます -->
+                        <input type="number" id="input-val" value="" oninput="resetAndGenerate(true)" 
+                            class="theme-focus theme-border w-full text-center text-4xl font-extrabold p-2 border-b-4 outline-none bg-transparent text-slate-700 placeholder-slate-300 placeholder:text-xl placeholder:font-normal transition-colors duration-300" 
+                            placeholder="数字を入力">
+                        <span id="input-unit-display" class="text-2xl font-bold text-slate-500 mb-2 w-16"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右サイドパネル：ヒント・解答ドリルエリア (50%) -->
+        <div class="w-full md:w-1/2 bg-white p-6 md:p-8 flex flex-col relative overflow-y-auto">
+            <div class="absolute top-0 right-0 bg-yellow-400 text-white px-4 py-1 rounded-bl-xl font-bold text-sm shadow-sm z-10">
+                <i class="fas fa-pencil-alt mr-1"></i> 自分でやってみよう！
+            </div>
+
+            <!-- コンテンツコンテナ -->
+            <div id="drill-area" class="flex flex-col gap-6 justify-center min-h-full pb-8">
+                <!-- ここにJSで内容が生成されます -->
+            </div>
+            
+            <!-- 全問正解時のエフェクト用 -->
+            <div id="success-overlay" class="absolute inset-0 bg-white/90 backdrop-blur-sm flex items-center justify-center hidden z-10 rounded-l-[2rem]">
+                <div class="text-center animate-pop">
+                    <i class="fas fa-crown text-6xl text-yellow-400 mb-4 drop-shadow-md"></i>
+                    <h3 class="text-3xl font-extrabold text-slate-700 mb-2">大正解！</h3>
+                    <p class="text-cyan-600 font-bold">そのちょうし！</p>
+                    <button onclick="hideOverlay()" class="mt-6 bg-cyan-500 text-white px-6 py-2 rounded-full font-bold hover:bg-cyan-600 transition">閉じる</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 単位データ定義
+        const unitData = {
+            length: {
+                label: "長さ",
+                units: {
+                    mm: { name: "mm", factor: 0.001 },
+                    cm: { name: "cm", factor: 0.01 },
+                    m:  { name: "m",  factor: 1 },
+                    km: { name: "km", factor: 1000 }
+                }
+            },
+            weight: {
+                label: "重さ",
+                units: {
+                    mg: { name: "mg", factor: 0.001 },
+                    g:  { name: "g",  factor: 1 },
+                    kg: { name: "kg", factor: 1000 },
+                    t:  { name: "t",  factor: 1000000 }
+                }
+            },
+            liquid: {
+                label: "かさ",
+                units: {
+                    mL: { name: "mL", factor: 0.001 },
+                    dL: { name: "dL", factor: 0.1 },
+                    L:  { name: "L",  factor: 1 },
+                    kL: { name: "kL", factor: 1000 }
+                }
+            },
+            area: {
+                label: "面積",
+                units: {
+                    cm2: { name: "cm²", factor: 0.0001 },
+                    m2:  { name: "m²",  factor: 1 },
+                    a:   { name: "a",   factor: 100 },
+                    ha:  { name: "ha",  factor: 10000 },
+                    km2: { name: "km²", factor: 1000000 }
+                }
+            },
+            volume: {
+                label: "体積",
+                units: {
+                    cm3: { name: "cm³", factor: 0.000001 },
+                    m3:  { name: "m³",  factor: 1 }
+                }
+            }
+        };
+
+        // 状態管理
+        let currentCategory = 'length';
+        let correctAnswer = 0;
+        let correctFactor = 0;
+        let practiceGenerated = false; // 練習問題生成済みフラグ
+        let hintOpen = false; // ヒントの開閉状態
+
+        // DOM要素
+        const unitFromSelect = document.getElementById('unit-from');
+        const unitToSelect = document.getElementById('unit-to');
+        const inputVal = document.getElementById('input-val');
+        const drillArea = document.getElementById('drill-area');
+        const inputUnitDisplay = document.getElementById('input-unit-display');
+        const successOverlay = document.getElementById('success-overlay');
+
+        // カテゴリ設定
+        function setCategory(cat) {
+            currentCategory = cat;
+            
+            // テーマカラーの切り替え
+            document.getElementById('left-panel').setAttribute('data-theme', cat);
+            
+            // ボタンの見た目更新
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                if(btn.dataset.cat === cat) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+
+            const units = unitData[cat].units;
+            
+            // プルダウン更新
+            unitFromSelect.innerHTML = '';
+            unitToSelect.innerHTML = '';
+            Object.keys(units).forEach(key => {
+                const option1 = document.createElement('option');
+                option1.value = key;
+                option1.text = units[key].name;
+                unitFromSelect.appendChild(option1);
+
+                const option2 = document.createElement('option');
+                option2.value = key;
+                option2.text = units[key].name;
+                unitToSelect.appendChild(option2);
+            });
+
+            // デフォルト選択
+            if (Object.keys(units).length >= 2) {
+                unitFromSelect.selectedIndex = 0;
+                unitToSelect.selectedIndex = 1;
+            }
+            
+            resetAndGenerate();
+        }
+
+        // 入力をクリアして画面更新
+        // isValueUpdate引数で、数値のみの変更かどうかを判定します
+        function resetAndGenerate(isValueUpdate = false) {
+            successOverlay.classList.add('hidden');
+            practiceGenerated = false; // フラグ・リセット
+            
+            if (!isValueUpdate) {
+                hintOpen = false; // 単位変更時はヒントを閉じる
+            }
+            
+            generateDrill(isValueUpdate);
+        }
+
+        function hideOverlay() {
+            successOverlay.classList.add('hidden');
+        }
+
+        // ドリル画面生成
+        function generateDrill(isValueUpdate = false) {
+            const fromKey = unitFromSelect.value;
+            const toKey = unitToSelect.value;
+            const valStr = inputVal.value;
+            
+            if (!fromKey || !toKey) return;
+
+            const fromUnit = unitData[currentCategory].units[fromKey];
+            const toUnit = unitData[currentCategory].units[toKey];
+
+            // 入力エリアの単位ラベル更新
+            inputUnitDisplay.innerText = fromUnit.name;
+
+            // 数字が入力されていない場合
+            if (valStr === "") {
+                // 数値が消されたときはアニメーションさせない
+                const animClass = isValueUpdate ? "" : "animate-slide-in";
+                drillArea.innerHTML = `
+                    <div class="text-center text-slate-400 font-bold bg-slate-100 p-8 rounded-2xl ${animClass}">
+                        <i class="fas fa-keyboard text-3xl mb-3 text-slate-300"></i>
+                        <p>左の四角に数字を入れて、問題を作ろう！</p>
+                    </div>`;
+                return;
+            }
+
+            const val = parseFloat(valStr) || 0;
+
+            // 同じ単位なら
+            if (fromKey === toKey) {
+                const animClass = isValueUpdate ? "" : "animate-slide-in";
+                drillArea.innerHTML = `
+                    <div class="text-center text-slate-400 font-bold bg-slate-100 p-8 rounded-2xl ${animClass}">
+                        同じ単位だよ！<br>違う単位を選んでみてね。
+                    </div>`;
+                return;
+            }
+
+            // 大小関係の判定と基準式の作成
+            let relationText = "";
+            let operator = ""; // "×" or "÷"
+            let operatorText = "";
+            let factor = 0; // 係数（正の数）
+
+            if (fromUnit.factor > toUnit.factor) {
+                // 例: m -> cm (大きい -> 小さい) : かけ算
+                const ratio = fromUnit.factor / toUnit.factor;
+                factor = ratio;
+                operator = "×";
+                operatorText = "かける";
+                relationText = `1 ${fromUnit.name} = ${ratio} ${toUnit.name}`;
+            } else {
+                // 例: cm -> m (小さい -> 大きい) : わり算
+                const ratio = toUnit.factor / fromUnit.factor;
+                factor = ratio;
+                operator = "÷";
+                operatorText = "わる";
+                relationText = `${ratio} ${fromUnit.name} = 1 ${toUnit.name}`;
+            }
+
+            // 正解値の計算
+            correctFactor = factor;
+            // 浮動小数点誤差対策
+            const rawAns = (operator === "×") ? val * factor : val / factor;
+            correctAnswer = parseFloat(rawAns.toPrecision(10)) / 1;
+
+            // アニメーションクラスとヒントの表示状態
+            const animClass = isValueUpdate ? "" : "animate-slide-in";
+            const hintAreaClass = hintOpen ? "flex" : "hidden";
+            const btnText = hintOpen ? '<i class="fas fa-eye-slash mr-2"></i>ヒントをかくす' : '<i class="fas fa-lightbulb mr-2"></i>ヒントを見る';
+            const btnClass = hintOpen ? 'bg-slate-400 hover:bg-slate-500' : 'bg-yellow-400 hover:bg-yellow-500';
+
+            // HTML生成
+            drillArea.innerHTML = `
+                <!-- ヒントトグルボタン -->
+                <div class="text-center ${animClass}" style="animation-delay: 0s">
+                    <button onclick="toggleHint('main-hint', this)" class="${btnClass} text-white font-bold py-2 px-6 rounded-full shadow-md transition-colors">
+                        ${btnText}
+                    </button>
+                </div>
+
+                <!-- ヒントエリア（初期非表示） -->
+                <div id="main-hint" class="${hintAreaClass} flex-col gap-4 ${animClass}">
+                    <!-- ヒント：基準の関係 -->
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-xl">
+                        <div class="text-xs font-bold text-yellow-600 mb-1">
+                            <i class="fas fa-lightbulb mr-1"></i>ヒント：基本の関係
+                        </div>
+                        <div class="text-center text-2xl font-extrabold text-slate-700">
+                            ${relationText}
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-2 items-center">
+                        <i class="fas fa-arrow-down text-slate-300"></i>
+                    </div>
+
+                    <!-- ステップ1：係数入力 -->
+                    <div class="bg-white border-2 border-slate-100 p-4 rounded-xl shadow-sm">
+                        <div class="text-sm font-bold text-slate-500 mb-3 text-center">
+                            <span class="text-blue-500">${fromUnit.name}</span> を <span class="text-pink-500">${toUnit.name}</span> にするには...
+                        </div>
+                        <div class="flex items-center justify-center gap-3 text-3xl font-extrabold text-slate-700">
+                            <div class="bg-slate-100 px-3 py-1 rounded text-slate-500">${operator}</div>
+                            <!-- 入力欄の幅を w-32 -> w-48 に拡張 -->
+                            <input type="number" id="user-factor" class="drill-input status-neutral w-48 p-2 rounded-lg border-2 placeholder:text-base placeholder:font-normal" placeholder="数字を入力" oninput="checkInputs()">
+                        </div>
+                        <div class="text-center text-xs text-slate-400 mt-2 font-bold">
+                            （${operatorText} 数を入れよう）
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-2 items-center">
+                        <i class="fas fa-arrow-down text-slate-300"></i>
+                    </div>
+
+                    <!-- ステップ2：答え入力 (ヒントと一緒に表示) -->
+                    <div class="bg-blue-50 p-6 rounded-2xl border-2 border-blue-100 shadow-md text-center">
+                        <div class="text-sm font-bold text-blue-400 mb-2">答えはいくつになる？</div>
+                        <div class="flex items-center justify-center gap-2 mb-2">
+                            <span class="text-xl font-bold text-slate-500">${val} ${fromUnit.name} =</span>
+                        </div>
+                        <div class="flex items-center justify-center gap-2">
+                            <!-- 入力欄の幅を w-40 -> w-64 に拡張 -->
+                            <input type="number" id="user-answer" class="drill-input status-neutral w-64 p-3 rounded-xl border-4 text-4xl placeholder:text-xl placeholder:font-normal" placeholder="数字を入力" oninput="checkInputs()">
+                            <span class="text-2xl font-bold text-slate-600">${toUnit.name}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- フィードバックメッセージ -->
+                <div id="feedback-msg" class="h-8 text-center font-bold text-green-500 transition-opacity opacity-0 mt-2"></div>
+                
+                <!-- 練習問題エリア（最初は空） -->
+                <div id="practice-container" class="mt-4 space-y-4"></div>
+            `;
+        }
+
+        // 入力判定
+        function checkInputs() {
+            const userFactorInput = document.getElementById('user-factor');
+            const userAnswerInput = document.getElementById('user-answer');
+            const feedbackMsg = document.getElementById('feedback-msg');
+            
+            const userFactor = parseFloat(userFactorInput.value);
+            const userAnswer = parseFloat(userAnswerInput.value);
+
+            let factorCorrect = false;
+            let answerCorrect = false;
+
+            // 係数判定
+            if (!isNaN(userFactor)) {
+                if (userFactor === correctFactor) {
+                    userFactorInput.classList.remove('status-neutral', 'status-wrong');
+                    userFactorInput.classList.add('status-correct');
+                    factorCorrect = true;
+                } else {
+                    userFactorInput.classList.remove('status-neutral', 'status-correct');
+                    userFactorInput.classList.add('status-wrong');
+                }
+            }
+
+            // 答え判定
+            if (!isNaN(userAnswer)) {
+                if (Math.abs(userAnswer - correctAnswer) < 0.00001) {
+                    userAnswerInput.classList.remove('status-neutral', 'status-wrong');
+                    userAnswerInput.classList.add('status-correct');
+                    answerCorrect = true;
+                } else {
+                    userAnswerInput.classList.remove('status-neutral', 'status-correct');
+                    userAnswerInput.classList.add('status-wrong');
+                }
+            }
+
+            // 両方正解なら
+            if (factorCorrect && answerCorrect) {
+                feedbackMsg.innerText = "すごい！だいせいかい！";
+                feedbackMsg.classList.remove('opacity-0');
+                
+                // 初回の正解時のみオーバーレイ表示＆練習問題生成
+                if (successOverlay.classList.contains('hidden')) {
+                    // 少し遅らせて表示
+                    setTimeout(() => {
+                        // 練習問題がまだ生成されていなければ生成
+                        if (!practiceGenerated) {
+                            successOverlay.classList.remove('hidden');
+                            generatePracticeProblems();
+                        }
+                    }, 300);
+                }
+            } else {
+                feedbackMsg.classList.add('opacity-0');
+            }
+        }
+
+        // 練習問題生成
+        function generatePracticeProblems() {
+            practiceGenerated = true;
+            const container = document.getElementById('practice-container');
+            
+            // 現在の単位設定を取得
+            const fromKey = unitFromSelect.value;
+            const toKey = unitToSelect.value;
+            const fromUnit = unitData[currentCategory].units[fromKey];
+            const toUnit = unitData[currentCategory].units[toKey];
+            const factor = correctFactor;
+            
+            // 係数計算（かけ算かわり算か）
+            const isMultiply = fromUnit.factor > toUnit.factor;
+            const relationText = isMultiply 
+                ? `1 ${fromUnit.name} = ${factor} ${toUnit.name}` 
+                : `${factor} ${fromUnit.name} = 1 ${toUnit.name}`;
+
+            let html = `
+                <div class="bg-gradient-to-r from-orange-100 to-orange-50 p-4 rounded-xl border-2 border-orange-200 animate-slide-in">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-orange-600 font-bold flex items-center">
+                            <i class="fas fa-star mr-2"></i>れんしゅうもんだい
+                        </h3>
+                        <button onclick="toggleHint('practice-hint', this)" class="bg-yellow-400 hover:bg-yellow-500 text-white text-xs font-bold py-1 px-3 rounded-full shadow-sm transition-colors">
+                            <i class="fas fa-lightbulb mr-1"></i>ヒントを見る
+                        </button>
+                    </div>
+
+                    <!-- 練習問題用ヒント（初期非表示） -->
+                    <div id="practice-hint" class="hidden mb-4 bg-white p-3 rounded-lg border border-yellow-300 text-center">
+                        <div class="text-xs font-bold text-yellow-600 mb-1">基本の関係</div>
+                        <div class="text-lg font-extrabold text-slate-700">${relationText}</div>
+                    </div>
+
+                    <div class="space-y-3">
+            `;
+
+            const generatedVals = []; // 追加：作られた問題を記憶するリスト
+
+            for (let i = 1; i <= 3; i++) {
+                // ランダムな数値を生成（解きやすい数値にする）
+                let val;
+                let isDuplicate = true;
+
+                // 同じ数字が出なくなるまで繰り返す
+                while (isDuplicate) {
+                    if (isMultiply) {
+                        // かけ算の場合 (例: m -> cm)
+                        if (Math.random() > 0.5) {
+                            val = Math.floor(Math.random() * 10) + 1; // 1-10
+                        } else {
+                            val = (Math.floor(Math.random() * 50) + 1) / 10; // 0.1-5.0
+                        }
+                    } else {
+                        // わり算の場合 (例: cm -> m)
+                        // 答えがきれいになるように逆算
+                        const target = Math.floor(Math.random() * 10) + 1;
+                        val = target * factor;
+                        val = parseFloat(val.toPrecision(10));
+                    }
+
+                    // 作った数字がまだリストに無ければOK
+                    if (!generatedVals.includes(val)) {
+                        isDuplicate = false;
+                        generatedVals.push(val); // リストに追加
+                    }
+                }
+
+                // 正解
+                const ans = isMultiply ? val * factor : val / factor;
+                const cleanAns = parseFloat(ans.toPrecision(10));
+
+                html += `
+                    <div class="bg-white p-3 rounded-lg border border-orange-100 flex flex-wrap items-center justify-center gap-2 shadow-sm">
+                        <span class="font-bold text-slate-500 w-6">Q${i}.</span>
+                        <span class="text-xl font-bold text-slate-700">${val}</span>
+                        <span class="text-sm font-bold text-slate-500">${fromUnit.name}</span>
+                        <span class="text-slate-400">=</span>
+                        <input type="number" 
+                            class="drill-input status-neutral w-32 p-2 rounded border-2 text-lg placeholder:text-sm placeholder:font-normal" 
+                            data-ans="${cleanAns}" 
+                            oninput="checkPracticeItem(this)" 
+                            placeholder="数字を入力">
+                        <span class="text-sm font-bold text-slate-500">${toUnit.name}</span>
+                        <i class="fas fa-check text-green-500 opacity-0 transition-opacity ml-2 check-icon"></i>
+                    </div>
+                `;
+            }
+
+            html += `</div></div>`;
+            container.innerHTML = html;
+            
+            // 下までスクロール
+            setTimeout(() => {
+                container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        // 練習問題の個別の答え合わせ
+        function checkPracticeItem(input) {
+            const correct = parseFloat(input.dataset.ans);
+            const val = parseFloat(input.value);
+            const icon = input.parentElement.querySelector('.check-icon');
+
+            if (!isNaN(val) && Math.abs(val - correct) < 0.00001) {
+                input.classList.remove('status-neutral', 'status-wrong');
+                input.classList.add('status-correct');
+                icon.classList.remove('opacity-0');
+            } else {
+                if(input.value !== "") {
+                    input.classList.remove('status-neutral', 'status-correct');
+                    input.classList.add('status-wrong');
+                } else {
+                    input.classList.remove('status-correct', 'status-wrong');
+                    input.classList.add('status-neutral');
+                }
+                icon.classList.add('opacity-0');
+            }
+
+            // 練習問題の全問正解チェック
+            checkAllPracticeCorrect();
+        }
+
+        // 練習問題の全問正解チェックと「最初に戻る」ボタン表示
+        function checkAllPracticeCorrect() {
+            const inputs = document.querySelectorAll('#practice-container input[type="number"]');
+            if (inputs.length === 0) return;
+            
+            let allCorrect = true;
+            inputs.forEach(input => {
+                if (!input.classList.contains('status-correct')) {
+                    allCorrect = false;
+                }
+            });
+
+            if (allCorrect) {
+                if (!document.getElementById('reset-to-start-btn')) {
+                    const btnHtml = `
+                        <div class="text-center mt-6 mb-2 animate-pop" id="reset-to-start-btn">
+                            <button onclick="resetToStart()" class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-colors text-lg border-2 border-white">
+                                <i class="fas fa-redo mr-2"></i>最初に戻る
+                            </button>
+                        </div>
+                    `;
+                    document.getElementById('practice-container').insertAdjacentHTML('beforeend', btnHtml);
+                    setTimeout(() => {
+                        document.getElementById('reset-to-start-btn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 100);
+                }
+            }
+        }
+
+        // 最初に戻る処理
+        function resetToStart() {
+            inputVal.value = "";
+            setCategory('length');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ヒントの表示/非表示きりかえ
+        function toggleHint(hintId, btnElement) {
+            const hintEl = document.getElementById(hintId);
+            
+            // メインヒントの開閉状態を記録
+            if (hintId === 'main-hint') {
+                hintOpen = !hintOpen;
+            }
+
+            if (hintEl.classList.contains('hidden')) {
+                // 表示する
+                hintEl.classList.remove('hidden');
+                if (hintId === 'main-hint') hintEl.classList.add('flex'); // メインヒントは flex-col を使用しているため
+                btnElement.innerHTML = '<i class="fas fa-eye-slash mr-2"></i>ヒントをかくす';
+                btnElement.classList.replace('bg-yellow-400', 'bg-slate-400');
+                btnElement.classList.replace('hover:bg-yellow-500', 'hover:bg-slate-500');
+            } else {
+                // 隠す
+                hintEl.classList.add('hidden');
+                if (hintId === 'main-hint') hintEl.classList.remove('flex');
+                btnElement.innerHTML = '<i class="fas fa-lightbulb mr-2"></i>ヒントを見る';
+                btnElement.classList.replace('bg-slate-400', 'bg-yellow-400');
+                btnElement.classList.replace('hover:bg-slate-500', 'hover:bg-yellow-500');
+            }
+        }
+
+        // 初期実行
+        setCategory('length');
+
+    </script>
+</body>
+</html>
